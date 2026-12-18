@@ -1,111 +1,76 @@
 # Live Study Tutor
 
-Lihat [SPEC.md](SPEC.md). Status: **Fase 3** (mode + visual). Fase 1 dan 2 selesai.
+**[Download Live Tutor for Windows x64 (.zip)](https://github.com/Drewron0/live-study-tutor/releases/latest/download/Live-Tutor-Windows-x64.zip)**
 
-## Jalankan
+Talk through study material with a voice tutor in English or Indonesian. Share a tab or window for context, ask for a hint, or switch to Quiz mode. Questions, diagrams, and animations open in a separate window.
 
-### Aplikasi Windows x64
+## Set up your Gemini API key
 
-Ekstrak seluruh isi `release/Live-Tutor-Windows-x64.zip` ke folder pilihanmu. Buka **Live Tutor.exe**. Saat pertama kali membuka app, ikuti tautan ke AI Studio, tempel Gemini API key pribadi, lalu klik **Periksa dan simpan**. Aplikasi memeriksa izin membuat token dan menyimpan kunci terenkripsi untuk akun Windows tersebut. Untuk menggantinya, akhiri sesi lalu buka Pengaturan → Ganti API key.
+1. Extract the entire ZIP and double-click **Live Tutor.exe**.
+2. Open [Google AI Studio](https://aistudio.google.com/apikey) and create an API key for a project with Gemini Live access and available quota.
+3. In the app, paste your key into **Hubungkan Gemini** (Connect Gemini) and click **Periksa dan simpan** (Check and save).
+4. Click **Mulai** (Start) and allow microphone access. Choose a tab or window to share, or cancel the screen picker for a voice-only session.
 
-Klik **Mulai**, izinkan mikrofon, lalu pilih layar atau batalkan pemilihan untuk sesi suara saja. Pilih **Kuis** untuk langsung menerima pertanyaan pertama. Ketika tutor menampilkan materi, jendela kedua terbuka dan dipakai kembali untuk teks, animasi, gambar, dan diagram berikutnya.
+Your key is encrypted for your Windows account. To replace it, end your session and open **Pengaturan → Ganti API key** (Settings → Change API key).
 
-Untuk membagikan aplikasi, kirim ZIP hasil build. Penerima membutuhkan Windows x64, koneksi internet, Microsoft Edge WebView2 Runtime dan akses Gemini Live pada akun mereka. Node untuk backend sudah disertakan. Jika WebView2 belum tersedia, pasang [Evergreen Runtime dari Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+The desktop app requires Windows x64, internet access, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Node.js is included in the ZIP. If the tutor cuts itself off when playing through speakers, try headphones.
 
-Pengembang dapat membangun ulang paket dengan Node x64, `npm ci`, lalu `npm run desktop:package` di Windows. Build memakai compiler .NET Framework Windows dan mengunduh SDK WebView2 dari NuGet. Daftar file yang dipaketkan ditentukan di `desktop/package.ps1`.
+## Run from source
 
-### Pengembangan web
+1. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
+2. Run `npm ci` to install dependencies.
+3. Run `npm run verify:instruction` to check the tutor instructions through a live connection.
+4. Run `npm run dev` and open [the local app](http://127.0.0.1:5173/). You can start sharing later using the monitor icon.
 
-1. Isi `GEMINI_API_KEY` di `.env` (salin dari `.env.example` kalau belum ada).
-2. `npm install`
-3. `npm run verify:instruction`: cek apakah system instruction benar-benar dipakai lewat ephemeral token (lihat di bawah).
-4. `npm run dev`, lalu buka http://127.0.0.1:5173 dan klik **Mulai**. Browser akan meminta izin mic dan memilih layar/tab yang berisi materi. Kalau pemilih layar ditutup, sesi tetap jalan dengan suara saja; layar bisa dibagikan belakangan lewat ikon monitor.
+To build a shareable Windows ZIP, use x64 Node.js on Windows and run `npm run desktop:package` after installing dependencies. The build uses the Windows .NET Framework compiler and downloads the WebView2 SDK from NuGet. The [packaging script](desktop/package.ps1) writes `release/Live-Tutor-Windows-x64.zip`.
 
-### Model teks (diagram, nanti animasi dan rekap)
+### Text model configuration
 
-Suara selalu lewat Gemini Live. Untuk diagram dan visual lain, backend mencoba model teks berurutan (`TEXT_PROVIDERS`, default `claude,gemini`) dan melewati yang tidak punya kunci:
+Gemini Live handles voice. For generated diagrams, animations, and recaps, the backend tries the configured text providers in order. `TEXT_PROVIDERS` defaults to `claude,gemini` and skips unconfigured providers.
 
-- **Claude** (utama kalau tersedia): isi `ANTHROPIC_API_KEY` di `.env`, atau `ant auth login` lalu `CLAUDE_ENABLED=1`. Model default `claude-opus-5-5` dengan effort `low` supaya cepat, plus fallback otomatis di sisi API kalau permintaan ditolak.
-- **Gemini** (cadangan, selalu ada karena dipakai suara): `gemini-flash-lite-latest`, lalu `gemini-flash-latest` kalau gagal.
-- Tiap model dibatasi 12 detik (`TEXT_TIMEOUT_MS`), jadi model yang lambat cepat dilewati.
+- **Claude** uses `ANTHROPIC_API_KEY`, or `ant auth login` with `CLAUDE_ENABLED=1`. The default model is `claude-opus-5-5` with low effort.
+- **Gemini** uses the existing Gemini key and tries `gemini-flash-lite-latest`, then `gemini-flash-latest`.
+- Each model has a 12-second timeout by default, configurable with `TEXT_TIMEOUT_MS`. `GET /api/health` lists the active providers.
 
-`GET /api/health` menampilkan urutan model teks yang aktif.
+## Verification
 
-Pakai headphone kalau bisa. Echo cancellation sudah aktif, tapi speaker yang keras masih bisa memotong AI.
+Run `npm test` for local unit tests. The commands below connect to Gemini and use API quota, except for the step that generates test recordings.
 
-## Cek system instruction (SPEC §6)
+### Tutor instructions
 
-`npm run verify:instruction` membuat token, menyambung ke Gemini Live, lalu mengirim "cek instruksi". Prompt tutor punya canary yang membuat model menjawab "Instruksi tutor aktif."
+`npm run verify:instruction` sends the phrase “cek instruksi” through two Live sessions. The expected response starts with “Instruksi tutor aktif.” Variant A sends the token and full client configuration, as the app does. Variant B sends the token alone to check whether the server applies the instructions bound to it. Add `-- --probes` to try a definition, a practice problem, an explicit request for a full explanation, and a mixed-language question.
 
-- **A**: token ditambah config lengkap dari client (cara kerja web app). Ini harus PASS.
-- **B**: token saja, client tidak mengirim systemInstruction. PASS berarti instruksi yang dikunci di token juga diterapkan di server.
+### Audio tests without a microphone
 
-Karena web app selalu mengirim config yang sama dengan isi token, perilaku tutor tetap jalan walaupun B gagal.
+On Windows, run `npm run test-audio` to generate spoken questions in `test-audio/`. Then run `npm run e2e:audio` to stream the recordings as 16 kHz PCM in 100 ms chunks. The harness reports transcripts, replies, latency, read-aloud behavior, and interruptions.
 
-Tambahkan `-- --probes` untuk melihat jawaban atas beberapa pertanyaan contoh (istilah, soal, "jelasin aja", bahasa campur).
+| Option after `npm run e2e:audio --` | What it checks |
+| --- | --- |
+| `--trace` | Event order during an interruption |
+| `--soak 5` | Five-minute session stability |
+| `--bargein --repeat 5 --trace` | Five interruptions and their follow-up answers |
+| `--screen` | A question about the heading of a shared page, followed by reading a visible paragraph aloud |
+| `--visual` | A TCP handshake diagram, a spoken switch to Debate mode, and a mode check. Add `--silent` to compare the earlier tool response behavior. |
 
-## Uji audio tanpa mic
+### Recorded checks
 
-- `npm run test-audio`: membuat pertanyaan suara ke `test-audio/*.wav` dengan text-to-speech Windows (suara English).
-- `npm run e2e:audio`: mengalirkan file itu ke Gemini Live persis seperti mic di app (PCM 16 kHz per 100 ms, sunyi di antaranya). Melaporkan transkrip, jawaban, latensi, perilaku saat membaca keras, dan interupsi.
-  - `-- --trace`: urutan event saat interupsi.
-  - `-- --soak 5`: ditambah sesi 5 menit.
-  - `-- --bargein --repeat 5 --trace`: hanya uji interupsi, diulang.
-  - `-- --screen`: kirim `test-audio/screen.jpg` sebagai frame layar, tanya "term di judul besar", lalu bacakan paragraf yang ada di layar.
-  - `-- --visual`: "Explain the TCP handshake" (harus memanggil diagram), "Challenge me…" (harus pindah ke Debat), lalu canary untuk cek mode. `--silent` mengulang perilaku lama untuk perbandingan.
+- **Voice and tutoring.** Synthetic speech tests on December 17–18, 2026 covered a five-minute conversation, concise definitions, hints on exercises, full explanations on request, language switching, and stopping playback by voice or Escape. All five interruption tests recognized “Wait, stop. What is a gradient?” and answered it. The interruption signal arrived 273–344 ms after the recording started. Follow-up audio began 4.72–5.20 seconds from the same point.
+- **Screen sharing.** Tests covered silence on frame updates, answering a question about layer normalization from the shared page, and staying quiet while a visible paragraph was read aloud. Changed frames measured about 50 KB at up to 1024 px. Speech onset triggered a sharper snapshot of about 120 KB at up to 1600 px. Pause, resume, push-to-talk, and reconnect with mode and screen context were also tested. The reconnect test took about two seconds.
+- **Modes and visuals.** The tutor requested a sequence diagram for the TCP handshake and challenged the claim that gradient descent always finds a global minimum in Debate mode. Tests covered mode persistence, three attributed Wikimedia image choices, visual history, and one automatic repair attempt for invalid Mermaid diagrams. Visual tools acknowledge requests immediately with `WHEN_IDLE` so the tutor can speak while content loads. In earlier tests, `SILENT` left the tutor quiet and waiting for diagram generation delayed speech by 3–4 seconds.
+- **Desktop.** In a packaged Windows app test, Quiz mode asked for a topic before receiving microphone input. Spoken requests for a written question list and a pendulum animation each opened a materials window automatically.
 
-## Checklist Fase 1
+Checks still open include echo cancellation on physical speakers, Indonesian transcription with a native speaker, a 30-minute screen-sharing session, and a live run with Claude as the primary text provider. Silence while reading aloud without shared screen context has been inconsistent.
 
-Status uji otomatis per 17 Des 2026, memakai suara sintetis. Tetap perlu dicoba dengan suaramu sendiri.
+## Project layout
 
-- [x] Ngobrol 5 menit tanpa putus (`--soak 5`)
-- [x] Tidak ada basa-basi
-- [x] Istilah dijawab langsung dan singkat (maksimal sekitar 40 kata)
-- [x] Soal latihan dijawab dengan petunjuk, bukan jawaban akhir
-- [x] "Just tell me" langsung menjelaskan
-- [x] Memotong AI dengan bicara menghentikan suaranya (sinyal dalam 0,3–0,7 detik); `Esc` juga
-- [x] Uji ulang interupsi tanggal 18 Des 2026 lulus 5/5. Saat penjelasan backpropagation dipotong, kelima transkrip menangkap “Wait, stop. What is a gradient?” dan tutor menjelaskan gradien. Sinyal `interrupted` tiba 273–344 ms sejak rekaman pertanyaan mulai diputar. Audio jawaban baru mulai pada 4,72–5,20 detik dari titik yang sama. Koneksi tetap terbuka.
-- [x] Jawaban mengikuti bahasa penanya (English, Indonesia, campur)
-- [ ] Suara AI dari speaker tidak dianggap sebagai user bicara: hanya bisa dites dengan mic dan speaker sungguhan
-- [ ] Deteksi bahasa Indonesia dengan suara asli (suara TTS English salah terdeteksi)
-- [ ] Diam saat membaca keras tanpa konteks layar: belum konsisten (lihat Fase 2: dengan layar sudah diam)
+| Location | Responsibility |
+| --- | --- |
+| [desktop/](desktop/) | Windows host, materials window, key storage, and packaging |
+| [server/](server/) | Local Express API, short-lived Gemini tokens, visual and recap routes, session configuration, tool declarations, and text providers |
+| [server/prompts/](server/prompts/) | Tutor and generation instructions, loaded on request |
+| [web/src/live/](web/src/live/) | Session lifecycle, reconnect, microphone capture, playback, screen frames, speech onset, transcripts, and visual tools |
+| [web/src/hooks/](web/src/hooks/) | Session state, preferences, keyboard shortcuts, and push-to-talk |
+| [web/src/components/](web/src/components/) | Controls, mode menu, screen preview, transcript, voice indicator, materials, recap, and settings |
+| [Design tokens](web/src/styles/tokens.css) | Colors, spacing, and typography |
 
-## Checklist Fase 2
-
-Uji otomatis 18 Des 2026 (harness `--screen` dan app web di browser dengan layar + mic palsu).
-
-- [x] Frame layar tidak memancing AI bicara
-- [x] "What does the term in the big heading mean?" dijawab tepat sesuai layar (layer normalization)
-- [x] Membacakan paragraf yang ada di layar: AI diam
-- [x] Frame adaptif: dikirim hanya saat layar berubah (~50 KB, maks 1024 px); layar diam = tidak ada kiriman
-- [x] Snapshot tajam (maks 1600 px, ~120 KB) dikirim saat user mulai bicara
-- [x] Preview layar dengan bingkai stabilo; jeda = tidak ada frame keluar; lanjut = frame baru langsung dikirim
-- [x] Push-to-talk (Pengaturan → Tahan untuk bicara, `Space` atau tahan tombol mic): tanpa ditahan tidak terdengar, dilepas = giliran langsung selesai
-- [x] Koneksi putus → sambung ulang otomatis dalam ~2 detik dengan resumption; mode dan layar tetap, frame dikirim ulang
-- [ ] Sesi 30+ menit tanpa putus: belum diuji (butuh kuota cukup besar)
-- [ ] Dicoba dengan materi dan suaramu sendiri
-
-## Checklist Fase 3
-
-Uji otomatis 18 Des 2026 (harness `--visual` dan app web).
-
-- [x] "Explain how the TCP three way handshake works" → AI memanggil `show_diagram` (sequence) tanpa diminta, lalu menjelaskan sambil diagram muncul di panel (~1 dtk setelah AI mulai bicara)
-- [x] "Challenge me, gradient descent always finds the global minimum" → `set_mode(debat)` dan AI langsung menyerang argumennya (local minima, saddle point)
-- [x] Mode bertahan: canary sesudahnya menjawab "Debat"; ganti mode lewat menu juga sampai ke model tanpa memancing AI bicara
-- [x] `show_image` dari Wikimedia Commons dengan atribusi (penulis, lisensi, tautan), 3 pilihan gambar
-- [x] Riwayat panel visual (sebelumnya/berikutnya, tutup, buka lagi dari bar atas)
-- [x] Diagram yang gagal di-parse Mermaid diperbaiki sekali otomatis oleh model teks
-- [ ] Claude sebagai model teks utama: kode dan urutan cadangan sudah dites unit, tapi belum dicoba sungguhan (belum ada kunci Anthropic di `.env`)
-- [ ] Dicoba dengan suaramu sendiri
-
-Catatan teknis: tool visual bersifat non-blocking dan dibalas **langsung** dengan `WHEN_IDLE`. Dengan `SILENT` (dicoba dulu), model memanggil tool lalu diam total; kalau balasan menunggu diagram selesai, penjelasan tertunda 3–4 detik.
-
-## Struktur
-
-- `server/`: Express (hanya `127.0.0.1`). `POST /api/token`, `POST /api/diagram`, `GET /api/image`. `live-config.ts` (config sesi), `live-tools.ts` (deklarasi tool), `text-model.ts` (Claude/Gemini berurutan), `wikimedia.ts`. Prompt di `server/prompts/` dibaca ulang tiap permintaan, jadi bisa diedit tanpa restart.
-- `web/src/live/`: `session.ts` (connect, resumption, goAway/reconnect, layar, push-to-talk), `audio-in.ts` (mic ke PCM16 16 kHz), `audio-out.ts` (playback 24 kHz + clear), `screen.ts` (screen share ke frame JPEG adaptif + snapshot), fungsi murni yang di-unit-test: `pcm.ts`, `transcript.ts`, `frame-diff.ts` (deteksi perubahan layar), `speech-onset.ts` (deteksi awal bicara), `tools.ts` (tool call dari model), `visuals.ts` (ambil gambar/diagram, Mermaid dimuat saat perlu).
-- `web/src/hooks/`: `useTutorSession`, `useSettings` (localStorage), `useShortcuts` (Esc, M), `usePushToTalk` (Space).
-- `web/src/components/`: satu komponen satu file plus CSS-nya sendiri: `TopBar`, `ModeMenu`, `ScreenPreview`, `VisualPanel`, `VoiceStroke` (goresan stabilo yang mengikuti suara), `SessionControls`, `Transcript`, `SettingsSheet`, `IconButton`.
-- `web/src/styles/tokens.css`: satu-satunya sumber warna, tipografi (4 peran: title, heading, body, caption; 2 ketebalan: 400 dan 600), dan spasi.
-- `npm test`: unit test.
-- Mode dev: `window.__tutor` di console untuk memeriksa sesi.
+The backend listens on loopback. During development, inspect the session with `window.__tutor` in the browser console. See the [project specification](SPEC.md) for learning modes, architecture, and phase criteria.
