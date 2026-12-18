@@ -1,0 +1,22 @@
+@import "@fontsource-variable/instrument-sans";
+@import "./tokens.css";
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background: radial-gradient(ellipse at 8% 2%, #223d49 0%, transparent 57%),
+    radial-gradient(ellipse at 100% 87%, #34294a 0%, transparent 54%), #111822;
+  background-attachment: fixed;
+  color: var(--paper);
+  font: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--marker); outline-offset: 2px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+}

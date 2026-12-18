@@ -1,0 +1,78 @@
+.sheet {
+  position: absolute;
+  top: 52px;
+  right: var(--s2);
+  z-index: 10;
+  width: min(320px, calc(100% - var(--s4)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4) var(--s4);
+  background: color-mix(in srgb, var(--slate) 92%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+  pointer-events: none;
+  transition: opacity 160ms var(--ease), transform 220ms var(--ease);
+}
+.sheet.is-open { opacity: 1; transform: none; pointer-events: auto; }
+
+.sheet__head { display: flex; align-items: center; justify-content: space-between; margin-right: calc(-1 * var(--s2)); }
+.sheet__title { margin: 0; font: var(--heading); }
+.sheet__field { display: flex; flex-direction: column; gap: var(--s2); }
+.sheet__row { display: flex; justify-content: space-between; align-items: baseline; }
+.sheet__label { font: var(--body); }
+.sheet__caption { font: var(--caption); color: var(--graphite); margin: 0; }
+
+.sheet__input {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: var(--s2) var(--s3);
+}
+.sheet__input:focus { outline: none; border-color: var(--graphite); }
+.sheet__range { accent-color: var(--marker); width: 100%; }
+
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  margin-bottom: calc(-1 * var(--s2));
+}
+.sheet kbd {
+  font: var(--caption);
+  padding: 0 var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.sheet__switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.sheet__switch input {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  position: relative;
+  transition: background-color 150ms var(--ease);
+}
+.sheet__switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 180ms var(--ease);
+}
+.sheet__switch input:checked { background: var(--marker); }
+.sheet__switch input:checked::after { transform: translateX(16px); background: var(--ink); }

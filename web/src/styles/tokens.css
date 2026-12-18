@@ -1,0 +1,31 @@
+/* Design tokens. Four text roles only: title, heading, body, caption.
+   Two weights only: 400 and 600. Hierarchy comes from colour first. */
+:root {
+  /* colour */
+  --ink: #161a22;        /* page */
+  --slate: #1e232d;      /* raised surface */
+  --line: #2a303c;       /* hairlines, control outlines */
+  --paper: #e8e4da;      /* primary text */
+  --graphite: #8c93a1;   /* secondary text, idle icons */
+  --marker: #e9c46a;     /* highlighter: the tutor's voice */
+  --sage: #9cc5a1;       /* the learner's voice */
+  --alert: #e07a6b;
+
+  /* type */
+  --font: "Instrument Sans Variable", system-ui, sans-serif;
+  --title: 600 1.25rem/1.25 var(--font);
+  --heading: 600 0.9375rem/1.4 var(--font);
+  --body: 400 0.9375rem/1.6 var(--font);
+  --caption: 400 0.75rem/1.4 var(--font);
+
+  /* space & shape */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --radius: 14px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

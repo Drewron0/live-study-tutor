@@ -1,0 +1,109 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+internal sealed class Tutor : Form {
+    static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Live Study Tutor");
+    static readonly string KeyFile = Path.Combine(Data, "gemini.bin");
+    readonly string secret = Guid.NewGuid().ToString("N");
+    Process server;
+    CoreWebView2Environment environment;
+    string origin;
+    Form material;
+
+    [STAThread] static int Main(string[] args) {
+        Directory.CreateDirectory(Data);
+        if (args.Length == 1 && args[0] == "--save-key") {
+            try {
+                var encrypted = ProtectedData.Protect(Encoding.UTF8.GetBytes(Console.In.ReadToEnd()), null, DataProtectionScope.CurrentUser);
+                var temp = Path.Combine(Data, Guid.NewGuid().ToString("N") + ".tmp");
+                File.WriteAllBytes(temp, encrypted);
+                if (File.Exists(KeyFile)) File.Replace(temp, KeyFile, null); else File.Move(temp, KeyFile);
+                return 0;
+            } catch { return 1; }
+        }
+        Application.EnableVisualStyles();
+        Application.Run(new Tutor());
+        return 0;
+    }
+    Tutor() {
+        Text = "Live Tutor";
+        ClientSize = new Size(392, 460);
+        MinimumSize = new Size(340, 330);
+        BackColor = Color.FromArgb(17,24,34);
+        Shown += async delegate {
+            try {
+                var start = new ProcessStartInfo(Path.Combine(Root,"runtime","node.exe"), "server/main.mjs");
+                start.WorkingDirectory = Root;
+                start.UseShellExecute = false;
+                start.CreateNoWindow = true;
+                start.RedirectStandardInput = start.RedirectStandardOutput = true;
+                start.EnvironmentVariables["API_PORT"] = "0";
+                start.EnvironmentVariables["LIVE_TUTOR_DESKTOP_SECRET"] = secret;
+                start.EnvironmentVariables.Remove("GEMINI_API_KEY");
+                if (File.Exists(KeyFile)) {
+                    try { start.EnvironmentVariables["GEMINI_API_KEY"] = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(KeyFile), null, DataProtectionScope.CurrentUser)); }
+                    catch (CryptographicException) { /* Offer setup again after a profile migration. */ }
+                }
+                var ready = new TaskCompletionSource<int>();
+                server = new Process {StartInfo=start, EnableRaisingEvents=true};
+                server.OutputDataReceived += (s,e) => {
+                    int port;
+                    if (e.Data != null && e.Data.StartsWith("READY ") && int.TryParse(e.Data.Substring(6), out port)) ready.TrySetResult(port);
+                };
+                server.Exited += delegate { ready.TrySetException(new Exception("Server lokal berhenti.")); };
+                server.Start();
+                server.BeginOutputReadLine();
+                if (await Task.WhenAny(ready.Task, Task.Delay(20000)) != ready.Task) throw new Exception("Server lokal belum siap.");
+                origin = "http://127.0.0.1:" + await ready.Task;
+                environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Data,"WebView"));
+                await LoadView(this, true);
+            } catch (Exception e) {
+                if (!IsDisposed) { MessageBox.Show("Gagal membuka Live Tutor. Pastikan Microsoft Edge WebView2 Runtime terpasang.\n" + e.Message); Close(); }
+            }
+        };
+        FormClosed += delegate { if (server != null && !server.HasExited) server.StandardInput.Close(); };
+    }
+    async Task LoadView(Form form, bool main) {
+        var view = new WebView2 { Dock = DockStyle.Fill };
+        form.Controls.Add(view);
+        await view.EnsureCoreWebView2Async(environment);
+        var core = view.CoreWebView2;
+        string page = origin + (main ? "/?desktop" : "/?material");
+        core.NavigationStarting += (s,e) => { if (e.Uri != page) e.Cancel = true; };
+        core.NewWindowRequested += (s,e) => {
+            e.Handled = true;
+            Uri uri;
+            if (e.IsUserInitiated && Uri.TryCreate(e.Uri, UriKind.Absolute, out uri) && uri.Scheme == "https")
+                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute=true });
+        };
+        if (main) {
+            core.AddWebResourceRequestedFilter(origin + "/api/*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (s,e) => {
+                if (e.Request.Uri.StartsWith(origin + "/api/", StringComparison.Ordinal))
+                    e.Request.Headers.SetHeader("X-Live-Tutor",secret);
+            };
+            core.WebMessageReceived += async (s,e) => {
+                if (e.Source != page) return;
+                var command = e.TryGetWebMessageAsString();
+                if (command == "close-material" && material != null) material.Close();
+                if (command != "material") return;
+                if (material != null) { material.Show(); material.Activate(); return; }
+                material = new Form {Text="Materi · Live Tutor", ClientSize=new Size(680,540), MinimumSize=new Size(340,280)};
+                material.FormClosed += delegate { material=null; };
+                material.Show(this);
+                try { await LoadView(material,false); }
+                catch (Exception ex) { if (material != null) material.Close(); MessageBox.Show(ex.Message); }
+            };
+        }
+        core.Navigate(page);
+    }
+}

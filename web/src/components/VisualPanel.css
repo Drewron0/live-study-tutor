@@ -1,0 +1,98 @@
+.visual {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--slate);
+  border-left: 1px solid var(--line);
+}
+
+.visual__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+}
+.visual__caption {
+  margin: 0 auto 0 0;
+  font: var(--heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visual__count { font: var(--caption); color: var(--graphite); margin-right: var(--s1); }
+
+.visual__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--s4) var(--s6) var(--s6);
+}
+
+/* loading: a highlighter stroke sweeping across */
+.visual__loading {
+  align-self: center;
+  width: 60%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, transparent, var(--marker), transparent) 0 0 / 40% 100% no-repeat var(--line);
+  animation: visual-sweep 1.2s var(--ease) infinite;
+}
+@keyframes visual-sweep {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visual__loading { animation: none; background: var(--line); }
+}
+
+.visual__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin: 0;
+  font: var(--caption);
+  color: var(--alert);
+}
+
+.visual__figure { margin: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.visual__image {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--paper); /* many Commons diagrams are transparent PNG/SVG on white */
+}
+.visual__thumbs { display: flex; gap: var(--s2); }
+.visual__thumb {
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--paper);
+  opacity: 0.6;
+  transition: opacity 150ms var(--ease), border-color 150ms var(--ease);
+}
+.visual__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.visual__thumb[aria-pressed="true"],
+.visual__thumb:hover { opacity: 1; border-color: var(--marker); }
+.visual__credit { font: var(--caption); color: var(--graphite); }
+.visual__credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.visual__diagram { display: flex; justify-content: center; }
+.visual__diagram svg { max-width: 100%; height: auto; }
+
+.visual__animation {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 70vh;
+  border: none;
+  border-radius: 10px;
+  background: var(--slate);
+}

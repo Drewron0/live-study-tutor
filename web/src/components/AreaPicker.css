@@ -1,0 +1,42 @@
+.picker {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  padding: var(--s6);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.picker__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.picker__hint { margin: 0; font: var(--body); color: var(--graphite); }
+
+.picker__stage {
+  position: relative;
+  width: min(100%, calc((100dvh - 120px) * 1.6));
+  max-height: calc(100dvh - 120px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--slate);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.picker__video { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+
+/* everything outside the box dims, so the marked part reads as highlighted */
+.picker__box {
+  position: absolute;
+  border: 2px solid var(--marker);
+  border-radius: 4px;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--ink) 55%, transparent);
+  pointer-events: none;
+}

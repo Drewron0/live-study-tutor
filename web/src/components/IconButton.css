@@ -1,0 +1,23 @@
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--graphite);
+  border-radius: var(--radius-pill);
+  transition: color 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease),
+    transform 100ms var(--ease);
+}
+.icon-btn--sm { width: 36px; height: 36px; }
+.icon-btn--lg { width: 56px; height: 56px; border-color: var(--line); }
+
+.icon-btn:hover:not(:disabled) { color: var(--paper); background: var(--slate); }
+.icon-btn:active:not(:disabled) { transform: scale(0.94); }
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+.icon-btn--voice { color: var(--sage); }
+.icon-btn--voice[aria-pressed="true"] { color: var(--alert); border-color: var(--alert); }
+/* push-to-talk held: the learner's colour, filled */
+.icon-btn--voice.is-talking { color: var(--ink); background: var(--sage); border-color: var(--sage); }
+.icon-btn--alert:hover:not(:disabled) { color: var(--alert); border-color: var(--alert); background: transparent; }
+.icon-btn[aria-pressed="true"]:not(.icon-btn--voice) { color: var(--paper); }

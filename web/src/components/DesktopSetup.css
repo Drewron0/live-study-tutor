@@ -1,0 +1,7 @@
+.desktop-setup { min-height:100dvh; max-width:420px; margin:auto; padding:28px; display:flex; flex-direction:column; justify-content:center; }
+.desktop-setup > svg { color:#94dfde; }
+.desktop-setup h1 { font:var(--title); margin:16px 0 0; }
+.desktop-setup form, .desktop-setup label { display:grid; gap:10px; }
+.desktop-setup input { min-width:0; background:#121d2d; border:1px solid #708993; border-radius:10px; padding:10px; }
+.desktop-setup button { border:0; padding:10px; border-radius:10px; font:var(--heading); color:#102128; background:linear-gradient(115deg,#93ded9,#bcb4ed); }
+.desktop-setup a { color:#ade8e3; display:inline-flex; align-items:center; gap:6px; font:var(--caption); }

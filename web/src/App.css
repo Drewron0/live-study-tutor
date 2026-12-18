@@ -1,0 +1,66 @@
+/* Conversation column, plus the visual panel beside it when the tutor shows something. */
+.layout {
+  display: flex;
+  justify-content: center;
+  height: 100dvh;
+}
+.layout.has-visual .visual { flex: 0 0 min(560px, 46vw); }
+/* Narrow windows: the panel sits under the conversation. */
+@media (max-width: 900px) {
+  .layout.has-visual { flex-direction: column; }
+  .layout.has-visual .visual { flex: 0 0 auto; max-height: 48dvh; border-left: none; border-top: 1px solid var(--line); }
+}
+
+.app {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The stroke sits in the optical centre until there is a conversation,
+   then moves up to make room for the transcript. */
+.app__stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s6);
+  min-width: 0;
+  padding: 0 var(--s4) var(--s8);
+  transition: flex-grow 320ms var(--ease);
+}
+.app__stage.has-transcript { flex: 0 0 auto; padding-bottom: var(--s4); }
+
+.material-window .visual, .material-fallback { height: 100dvh; }
+.material-window .visual__body, .material-fallback .visual__body { justify-content: safe center; }
+.material-window .visual__animation { flex: 1; max-height: none; }
+.material-ready { color: var(--marker); }
+.material-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.material-empty { margin: var(--s6); color: var(--graphite); }
+.material-fallback { position: fixed; inset: 0; z-index: 20; background: var(--slate); display: flex; flex-direction: column; }
+.material-fallback .visual { flex: 1; }
+@media (max-width: 520px), (max-height: 500px) {
+  .app__stage { gap: var(--s2); padding: var(--s2); }
+  .app__stage .voice-stroke { height: 32px; }
+  .app__stage .screen__frame { width: 96px; }
+  .app__stage .screen__actions { flex-direction: row; }
+  .app__stage .screen { padding-left: 0; }
+  .app__stage .controls { min-height: auto; }
+}
+
+.app__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  margin: 0;
+  font: var(--caption);
+  color: var(--alert);
+  text-align: center;
+}

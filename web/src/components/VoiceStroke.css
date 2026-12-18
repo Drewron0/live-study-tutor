@@ -1,0 +1,9 @@
+.voice-stroke {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 120px;
+  /* fade the stroke in at the edges, like ink on paper */
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}

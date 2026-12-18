@@ -1,0 +1,53 @@
+.recap__body { justify-content: flex-start; }
+
+.recap__doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+  max-width: 62ch;
+}
+.recap__title { margin: 0 0 calc(-1 * var(--s3)); font: var(--title); }
+.recap__text { margin: 0; font: var(--body); }
+
+.recap__section { display: flex; flex-direction: column; gap: var(--s3); }
+.recap__heading { margin: 0; font: var(--heading); color: var(--graphite); }
+
+.recap__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s4); }
+
+/* confusions: the highlighter marks what tripped you up */
+.recap__confusion { display: flex; flex-direction: column; gap: var(--s1); padding-left: var(--s3); border-left: 2px solid var(--marker); }
+.recap__topic { font: var(--heading); }
+
+.recap__questions { counter-reset: q; }
+.recap__question {
+  counter-increment: q;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-left: var(--s6);
+  position: relative;
+}
+.recap__question::before {
+  content: counter(q);
+  position: absolute;
+  left: 0;
+  font: var(--heading);
+  color: var(--sage);
+}
+
+.recap__answer { margin: 0; font: var(--body); color: var(--graphite); }
+
+.recap__reveal {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--graphite);
+  font: var(--caption);
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
+}
+.recap__reveal:hover { color: var(--paper); border-color: var(--graphite); }
