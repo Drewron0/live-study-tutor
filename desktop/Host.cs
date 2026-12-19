@@ -155,7 +155,7 @@ internal sealed class Tutor : Form {
         await view.EnsureCoreWebView2Async(environment);
         var core = view.CoreWebView2;
         core.SetVirtualHostNameToFolderMapping(AppHost, Path.Combine(Root, "dist"), CoreWebView2HostResourceAccessKind.Allow);
-        string page = Origin + (main ? "/?desktop" : "/?material");
+        string page = Origin + (main ? "/index.html?desktop" : "/index.html?material");
         core.NavigationStarting += (s, e) => { if (e.Uri != page) e.Cancel = true; };
         core.NewWindowRequested += (s, e) => {
             e.Handled = true;
