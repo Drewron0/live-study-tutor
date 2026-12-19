@@ -118,7 +118,7 @@ internal sealed class Tutor : Form {
         FormClosed += delegate { if (server != null && !server.HasExited) server.StandardInput.Close(); };
     }
 
-    async Task ProxyApi(CoreWebView2WebResourceRequestedEventArgs e) {
+    async Task ProxyToServer(CoreWebView2WebResourceRequestedEventArgs e) {
         var deferral = e.GetDeferral();
         try {
             var pathAndQuery = e.Request.Uri.Substring(Origin.Length);
@@ -135,13 +135,12 @@ internal sealed class Tutor : Form {
                 }
             }
             var res = await Http.SendAsync(req);
-            var ms = new MemoryStream();
-            await res.Content.CopyToAsync(ms);
-            ms.Position = 0;
-            var headers = new StringBuilder("Cache-Control: no-store\r\n");
+            var bytes = await res.Content.ReadAsByteArrayAsync();
+            var ms = new MemoryStream(bytes);
+            var headerList = new System.Collections.Generic.List<string> { "Cache-Control: no-store" };
             if (res.Content.Headers.ContentType != null)
-                headers.Append("Content-Type: ").Append(res.Content.Headers.ContentType.ToString()).Append("\r\n");
-            e.Response = environment.CreateWebResourceResponse(ms, (int)res.StatusCode, res.ReasonPhrase ?? "OK", headers.ToString());
+                headerList.Add("Content-Type: " + res.Content.Headers.ContentType.ToString());
+            e.Response = environment.CreateWebResourceResponse(ms, (int)res.StatusCode, string.IsNullOrEmpty(res.ReasonPhrase) ? "OK" : res.ReasonPhrase, string.Join("\r\n", headerList));
         } catch {
             e.Response = environment.CreateWebResourceResponse(new MemoryStream(), 502, "Bad Gateway", "Cache-Control: no-store");
         } finally {
@@ -154,8 +153,7 @@ internal sealed class Tutor : Form {
         form.Controls.Add(view);
         await view.EnsureCoreWebView2Async(environment);
         var core = view.CoreWebView2;
-        core.SetVirtualHostNameToFolderMapping(AppHost, Path.Combine(Root, "dist"), CoreWebView2HostResourceAccessKind.Allow);
-        string page = Origin + (main ? "/index.html?desktop" : "/index.html?material");
+        string page = Origin + (main ? "/?desktop" : "/?material");
         core.NavigationStarting += (s, e) => { if (e.Uri != page) e.Cancel = true; };
         core.NewWindowRequested += (s, e) => {
             e.Handled = true;
@@ -163,15 +161,15 @@ internal sealed class Tutor : Form {
             if (e.IsUserInitiated && Uri.TryCreate(e.Uri, UriKind.Absolute, out uri) && uri.Scheme == "https")
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
         };
+        core.AddWebResourceRequestedFilter(Origin + "/*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += async (s, e) => {
+            if (e.Request.Uri.StartsWith(Origin + "/", StringComparison.Ordinal))
+                await ProxyToServer(e);
+        };
         if (main) {
             core.PermissionRequested += (s, e) => {
                 if (e.PermissionKind == CoreWebView2PermissionKind.Microphone && e.Uri.StartsWith(Origin + "/", StringComparison.Ordinal))
                     e.State = CoreWebView2PermissionState.Allow;
-            };
-            core.AddWebResourceRequestedFilter(Origin + "/api/*", CoreWebView2WebResourceContext.All);
-            core.WebResourceRequested += async (s, e) => {
-                if (e.Request.Uri.StartsWith(Origin + "/api/", StringComparison.Ordinal))
-                    await ProxyApi(e);
             };
             core.WebMessageReceived += async (s, e) => {
                 if (e.Source != page) return;
