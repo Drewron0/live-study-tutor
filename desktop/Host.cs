@@ -14,6 +14,7 @@ internal sealed class Tutor : Form {
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Live Study Tutor");
     static readonly string KeyFile = Path.Combine(Data, "gemini.bin");
+    static readonly Icon AppIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     readonly string secret = Guid.NewGuid().ToString("N");
     Process server;
     CoreWebView2Environment environment;
@@ -49,6 +50,7 @@ internal sealed class Tutor : Form {
     }
     Tutor() {
         Text = "Live Tutor";
+        if (AppIcon != null) Icon = AppIcon;
         ClientSize = ScaleSize(this, 392, 460);
         MinimumSize = ScaleSize(this, 340, 330);
         BackColor = Color.FromArgb(17,24,34);
@@ -110,7 +112,8 @@ internal sealed class Tutor : Form {
                 if (command == "close-material" && material != null) material.Close();
                 if (command != "material") return;
                 if (material != null) { material.Show(); material.Activate(); return; }
-                material = new Form {Text="Materi · Live Tutor"};
+                material = new Form {Text="Materi - Live Tutor"};
+                if (AppIcon != null) material.Icon = AppIcon;
                 material.ClientSize = ScaleSize(material, 680, 540);
                 material.MinimumSize = ScaleSize(material, 340, 280);
                 material.FormClosed += delegate { material=null; };

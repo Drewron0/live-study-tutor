@@ -23,7 +23,7 @@ $nodeVersion = node -p "process.version"
 Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$nodeVersion/LICENSE" -OutFile "$out/licenses/node.txt" -UseBasicParsing
 Copy-Item "$sdk/LICENSE*" "$out/licenses"
 Copy-Item "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll","$sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll","$sdk/runtimes/win-x64/native/WebView2Loader.dll" $out
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 "/out:$out/Live Tutor.exe" "/reference:$out/Microsoft.Web.WebView2.Core.dll" "/reference:$out/Microsoft.Web.WebView2.WinForms.dll" /reference:System.Security.dll .\desktop\Host.cs
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 "/win32icon:desktop\icon.ico" "/out:$out/Live Tutor.exe" "/reference:$out/Microsoft.Web.WebView2.Core.dll" "/reference:$out/Microsoft.Web.WebView2.WinForms.dll" /reference:System.Security.dll .\desktop\Host.cs
 if ($LASTEXITCODE) { throw "Build desktop gagal." }
 node desktop/bundle.mjs $out
 if ($LASTEXITCODE) { throw "Build backend gagal." }
