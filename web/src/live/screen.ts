@@ -16,23 +16,11 @@ export interface ScreenOptions {
  * and sends a ~1024 px frame only when it changed; `snapshot()` sends a
  * sharper ~1600 px frame immediately (used when the user starts talking).
  */
-type NativeWebView = {
-  postMessage(message: string): void;
-  addEventListener(type: "message", listener: (e: { data: unknown }) => void): void;
-  removeEventListener(type: "message", listener: (e: { data: unknown }) => void): void;
-};
-
-function desktopWebView(): NativeWebView | undefined {
-  return (window as Window & { chrome?: { webview?: NativeWebView } }).chrome?.webview;
-}
-
 export class ScreenCapture {
   stream: MediaStream | null = null;
   paused = false;
   private video: HTMLVideoElement | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private nativeTimer: ReturnType<typeof setInterval> | null = null;
-  private nativeCanvas: HTMLCanvasElement | null = null;
   private lastSent: Uint8Array | null = null;
   private thumb = document.createElement("canvas");
   private frame = document.createElement("canvas");
@@ -47,16 +35,11 @@ export class ScreenCapture {
   }
 
   static supported(): boolean {
-    return (typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia) || !!desktopWebView();
+    return typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
   }
 
-  /** Must be called from a user gesture (the browser or desktop host shows its picker). */
+  /** Must be called from a user gesture (the browser shows its picker). */
   async start(): Promise<void> {
-    const wv = desktopWebView();
-    if (wv) {
-      await this.startNative(wv);
-      return;
-    }
     this.stream = await navigator.mediaDevices.getDisplayMedia({
       video: { frameRate: { ideal: 5, max: 10 } },
       audio: false,
@@ -75,64 +58,6 @@ export class ScreenCapture {
     this.video = video;
     this.lastSent = null;
     this.restartTimer();
-  }
-
-  private async startNative(wv: NativeWebView): Promise<void> {
-    const picked = await new Promise<boolean>((resolve) => {
-      const onMsg = (e: { data: unknown }) => {
-        if (e.data === "screen-picked" || e.data === "screen-cancelled") {
-          wv.removeEventListener("message", onMsg);
-          resolve(e.data === "screen-picked");
-        }
-      };
-      wv.addEventListener("message", onMsg);
-      wv.postMessage("pick-screen");
-    });
-    if (!picked) throw new DOMException("Cancelled", "AbortError");
-
-    const canvas = document.createElement("canvas");
-    this.nativeCanvas = canvas;
-    const ok = await this.pullNativeFrame(canvas);
-    if (!ok) {
-      wv.postMessage("stop-screen");
-      throw new DOMException("Capture failed", "AbortError");
-    }
-    this.stream = canvas.captureStream(5);
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
-    video.srcObject = this.stream;
-    await video.play();
-    this.video = video;
-    this.lastSent = null;
-    this.nativeTimer = setInterval(() => {
-      if (!this.paused) void this.pullNativeFrame(canvas);
-    }, Math.min(this.opts.intervalMs, 400));
-    this.restartTimer();
-  }
-
-  private async pullNativeFrame(canvas: HTMLCanvasElement): Promise<boolean> {
-    try {
-      const res = await fetch(`/__desktop_frame.jpg?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) {
-        if (res.status === 410 && this.nativeTimer) {
-          this.stop();
-          this.onEnded();
-        }
-        return false;
-      }
-      const blob = await res.blob();
-      const bmp = await createImageBitmap(blob);
-      if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
-        canvas.width = bmp.width;
-        canvas.height = bmp.height;
-      }
-      canvas.getContext("2d")!.drawImage(bmp, 0, 0);
-      bmp.close();
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   setInterval(ms: number): void {
@@ -178,13 +103,7 @@ export class ScreenCapture {
 
   stop(): void {
     if (this.timer) clearInterval(this.timer);
-    if (this.nativeTimer) clearInterval(this.nativeTimer);
     this.timer = null;
-    this.nativeTimer = null;
-    if (this.nativeCanvas) {
-      desktopWebView()?.postMessage("stop-screen");
-      this.nativeCanvas = null;
-    }
     this.stream?.getTracks().forEach((t) => t.stop());
     if (this.video) this.video.srcObject = null;
     this.stream = null;
