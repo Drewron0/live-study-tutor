@@ -28,7 +28,9 @@ if ($LASTEXITCODE) { throw "Build desktop gagal." }
 node desktop/bundle.mjs $out
 if ($LASTEXITCODE) { throw "Build backend gagal." }
 New-Item -ItemType Directory release -Force | Out-Null
-tar.exe -a -cf release/Live-Tutor-Windows-x64.zip -C $out .
-if ($LASTEXITCODE) { throw "Pembuatan ZIP gagal." }
+$zipPath = Join-Path (Get-Location) "release/Live-Tutor-Windows-x64.zip"
+if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($out, $zipPath)
 Write-Host "App: $out/Live Tutor.exe"
 Write-Host "Share: release/Live-Tutor-Windows-x64.zip"

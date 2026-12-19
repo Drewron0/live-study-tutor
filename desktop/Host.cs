@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -19,7 +20,19 @@ internal sealed class Tutor : Form {
     string origin;
     Form material;
 
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
+    static Size ScaleSize(Control c, int width, int height) {
+        using (var g = c.CreateGraphics()) {
+            float sx = g.DpiX / 96f, sy = g.DpiY / 96f;
+            return new Size((int)Math.Round(width * sx), (int)Math.Round(height * sy));
+        }
+    }
+
     [STAThread] static int Main(string[] args) {
+        try { if (!SetProcessDpiAwarenessContext(new IntPtr(-4))) SetProcessDPIAware(); }
+        catch { try { SetProcessDPIAware(); } catch {} }
         Directory.CreateDirectory(Data);
         if (args.Length == 1 && args[0] == "--save-key") {
             try {
@@ -36,8 +49,8 @@ internal sealed class Tutor : Form {
     }
     Tutor() {
         Text = "Live Tutor";
-        ClientSize = new Size(392, 460);
-        MinimumSize = new Size(340, 330);
+        ClientSize = ScaleSize(this, 392, 460);
+        MinimumSize = ScaleSize(this, 340, 330);
         BackColor = Color.FromArgb(17,24,34);
         Shown += async delegate {
             try {
@@ -97,9 +110,11 @@ internal sealed class Tutor : Form {
                 if (command == "close-material" && material != null) material.Close();
                 if (command != "material") return;
                 if (material != null) { material.Show(); material.Activate(); return; }
-                material = new Form {Text="Materi · Live Tutor", ClientSize=new Size(680,540), MinimumSize=new Size(340,280)};
+                material = new Form {Text="Materi · Live Tutor"};
+                material.ClientSize = ScaleSize(material, 680, 540);
+                material.MinimumSize = ScaleSize(material, 340, 280);
                 material.FormClosed += delegate { material=null; };
-                material.Show(this);
+                material.Show();
                 try { await LoadView(material,false); }
                 catch (Exception ex) { if (material != null) material.Close(); MessageBox.Show(ex.Message); }
             };
