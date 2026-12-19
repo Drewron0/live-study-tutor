@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -20,10 +22,156 @@ internal sealed class Tutor : Form {
     CoreWebView2Environment environment;
     string origin;
     Form material;
+    int shareScreenIndex = -1;
+    IntPtr shareWindow = IntPtr.Zero;
+
+    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
 
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
+
+    sealed class ShareTarget {
+        public string Label;
+        public int ScreenIndex = -1;
+        public IntPtr Window = IntPtr.Zero;
+        public override string ToString() { return Label; }
+    }
+
+    bool PickShareTarget() {
+        var items = new List<ShareTarget>();
+        var screens = Screen.AllScreens;
+        for (int i = 0; i < screens.Length; i++) {
+            var b = screens[i].Bounds;
+            items.Add(new ShareTarget { Label = string.Format("Layar {0} ({1}x{2})", i + 1, b.Width, b.Height), ScreenIndex = i });
+        }
+        IntPtr self = Handle;
+        IntPtr matHandle = material != null ? material.Handle : IntPtr.Zero;
+        EnumWindows((hWnd, lParam) => {
+            if (hWnd == self || hWnd == matHandle || !IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
+            int len = GetWindowTextLength(hWnd);
+            if (len <= 0) return true;
+            var sb = new StringBuilder(len + 1);
+            GetWindowText(hWnd, sb, sb.Capacity);
+            string title = sb.ToString().Trim();
+            if (title.Length == 0 || title == "Program Manager") return true;
+            RECT r;
+            if (!GetWindowRect(hWnd, out r) || r.Right - r.Left < 80 || r.Bottom - r.Top < 80) return true;
+            items.Add(new ShareTarget { Label = "Jendela: " + title, Window = hWnd });
+            return true;
+        }, IntPtr.Zero);
+
+        using (var dlg = new Form {
+            Text = "Bagikan layar ke Live Tutor",
+            BackColor = Color.FromArgb(17, 24, 34),
+            ForeColor = Color.FromArgb(232, 228, 218),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent
+        }) {
+            if (AppIcon != null) dlg.Icon = AppIcon;
+            ApplyDarkTitleBar(dlg);
+            dlg.ClientSize = ScaleSize(dlg, 420, 340);
+
+            var list = new ListBox {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(30, 35, 45),
+                ForeColor = Color.FromArgb(232, 228, 218),
+                BorderStyle = BorderStyle.FixedSingle,
+                IntegralHeight = false
+            };
+            foreach (var it in items) list.Items.Add(it);
+            if (list.Items.Count > 0) list.SelectedIndex = 0;
+
+            var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 14, 14, 8) };
+            pad.Controls.Add(list);
+
+            var bar = new FlowLayoutPanel {
+                Dock = DockStyle.Bottom,
+                FlowDirection = FlowDirection.RightToLeft,
+                Padding = new Padding(14, 6, 14, 14),
+                AutoSize = true
+            };
+            var ok = new Button {
+                Text = "Bagikan",
+                DialogResult = DialogResult.OK,
+                BackColor = Color.FromArgb(233, 196, 106),
+                ForeColor = Color.FromArgb(22, 26, 34),
+                FlatStyle = FlatStyle.Flat,
+                AutoSize = true,
+                Padding = new Padding(10, 4, 10, 4)
+            };
+            ok.FlatAppearance.BorderSize = 0;
+            var cancel = new Button {
+                Text = "Batal",
+                DialogResult = DialogResult.Cancel,
+                BackColor = Color.FromArgb(30, 35, 45),
+                ForeColor = Color.FromArgb(232, 228, 218),
+                FlatStyle = FlatStyle.Flat,
+                AutoSize = true,
+                Padding = new Padding(10, 4, 10, 4)
+            };
+            cancel.FlatAppearance.BorderColor = Color.FromArgb(42, 48, 60);
+            list.DoubleClick += delegate { if (list.SelectedItem != null) { dlg.DialogResult = DialogResult.OK; dlg.Close(); } };
+            bar.Controls.Add(ok);
+            bar.Controls.Add(cancel);
+            dlg.Controls.Add(pad);
+            dlg.Controls.Add(bar);
+            dlg.AcceptButton = ok;
+            dlg.CancelButton = cancel;
+
+            if (dlg.ShowDialog(this) != DialogResult.OK || list.SelectedItem == null) return false;
+            var chosen = (ShareTarget)list.SelectedItem;
+            shareScreenIndex = chosen.ScreenIndex;
+            shareWindow = chosen.Window;
+            return true;
+        }
+    }
+
+    byte[] CaptureTargetJpeg(out bool gone) {
+        gone = false;
+        Bitmap bmp = null;
+        try {
+            if (shareScreenIndex >= 0) {
+                var screens = Screen.AllScreens;
+                if (shareScreenIndex >= screens.Length) { gone = true; return null; }
+                var b = screens[shareScreenIndex].Bounds;
+                bmp = new Bitmap(b.Width, b.Height, PixelFormat.Format32bppArgb);
+                using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
+            } else if (shareWindow != IntPtr.Zero) {
+                if (!IsWindow(shareWindow)) { gone = true; return null; }
+                RECT r;
+                if (!GetWindowRect(shareWindow, out r)) { gone = true; return null; }
+                int w = Math.Max(1, r.Right - r.Left), h = Math.Max(1, r.Bottom - r.Top);
+                bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+                using (var g = Graphics.FromImage(bmp)) {
+                    IntPtr hdc = g.GetHdc();
+                    bool ok = PrintWindow(shareWindow, hdc, 2);
+                    g.ReleaseHdc(hdc);
+                    if (!ok) g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h));
+                }
+            } else {
+                gone = true;
+                return null;
+            }
+            using (var ms = new MemoryStream()) {
+                bmp.Save(ms, ImageFormat.Jpeg);
+                return ms.ToArray();
+            }
+        } finally {
+            if (bmp != null) bmp.Dispose();
+        }
+    }
 
     static void ApplyDarkTitleBar(Form f) {
         Action apply = () => {
@@ -119,13 +267,34 @@ internal sealed class Tutor : Form {
         };
         if (main) {
             core.AddWebResourceRequestedFilter(origin + "/api/*", CoreWebView2WebResourceContext.All);
+            core.AddWebResourceRequestedFilter(origin + "/__desktop_frame.jpg*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (s,e) => {
-                if (e.Request.Uri.StartsWith(origin + "/api/", StringComparison.Ordinal))
+                if (e.Request.Uri.StartsWith(origin + "/api/", StringComparison.Ordinal)) {
                     e.Request.Headers.SetHeader("X-Live-Tutor",secret);
+                    return;
+                }
+                if (e.Request.Uri.StartsWith(origin + "/__desktop_frame.jpg", StringComparison.Ordinal)) {
+                    bool gone;
+                    var bytes = CaptureTargetJpeg(out gone);
+                    if (gone || bytes == null) {
+                        e.Response = environment.CreateWebResourceResponse(new MemoryStream(), 410, "Gone", "Cache-Control: no-store");
+                    } else {
+                        e.Response = environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK", "Content-Type: image/jpeg\r\nCache-Control: no-store");
+                    }
+                }
             };
             core.WebMessageReceived += async (s,e) => {
                 if (e.Source != page) return;
                 var command = e.TryGetWebMessageAsString();
+                if (command == "pick-screen") {
+                    core.PostWebMessageAsString(PickShareTarget() ? "screen-picked" : "screen-cancelled");
+                    return;
+                }
+                if (command == "stop-screen") {
+                    shareScreenIndex = -1;
+                    shareWindow = IntPtr.Zero;
+                    return;
+                }
                 if (command == "close-material" && material != null) material.Close();
                 if (command != "material") return;
                 if (material != null) { material.Show(); material.Activate(); return; }

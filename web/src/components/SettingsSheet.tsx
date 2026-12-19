@@ -57,17 +57,17 @@ export function SettingsSheet({ open, settings, sessionActive, canClear, onChang
 
       <label className="sheet__field">
         <span className="sheet__label">Suara</span>
-        <input
+        <select
           className="sheet__input"
-          list="voice-list"
-          value={settings.voice}
-          onChange={(e) => onChange({ ...settings, voice: e.target.value.trim() || "Kore" })}
-        />
-        <datalist id="voice-list">
+          value={VOICES.includes(settings.voice) ? settings.voice : "Kore"}
+          onChange={(e) => onChange({ ...settings, voice: e.target.value })}
+        >
           {VOICES.map((v) => (
-            <option key={v} value={v} />
+            <option key={v} value={v}>
+              {v}
+            </option>
           ))}
-        </datalist>
+        </select>
       </label>
 
       <label className="sheet__field">
