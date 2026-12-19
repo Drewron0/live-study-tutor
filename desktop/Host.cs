@@ -23,6 +23,22 @@ internal sealed class Tutor : Form {
 
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    static void ApplyDarkTitleBar(Form f) {
+        Action apply = () => {
+            try {
+                int dark = 1;
+                DwmSetWindowAttribute(f.Handle, 20, ref dark, sizeof(int));
+                int caption = 0x00221811;
+                DwmSetWindowAttribute(f.Handle, 35, ref caption, sizeof(int));
+                int text = 0x00dae4e8;
+                DwmSetWindowAttribute(f.Handle, 36, ref text, sizeof(int));
+            } catch {}
+        };
+        if (f.IsHandleCreated) apply();
+        f.HandleCreated += delegate { apply(); };
+    }
 
     static Size ScaleSize(Control c, int width, int height) {
         using (var g = c.CreateGraphics()) {
@@ -51,6 +67,7 @@ internal sealed class Tutor : Form {
     Tutor() {
         Text = "Live Tutor";
         if (AppIcon != null) Icon = AppIcon;
+        ApplyDarkTitleBar(this);
         ClientSize = ScaleSize(this, 392, 460);
         MinimumSize = ScaleSize(this, 340, 330);
         BackColor = Color.FromArgb(17,24,34);
@@ -112,8 +129,9 @@ internal sealed class Tutor : Form {
                 if (command == "close-material" && material != null) material.Close();
                 if (command != "material") return;
                 if (material != null) { material.Show(); material.Activate(); return; }
-                material = new Form {Text="Materi - Live Tutor"};
+                material = new Form {Text="Materi - Live Tutor", BackColor=Color.FromArgb(17,24,34)};
                 if (AppIcon != null) material.Icon = AppIcon;
+                ApplyDarkTitleBar(material);
                 material.ClientSize = ScaleSize(material, 680, 540);
                 material.MinimumSize = ScaleSize(material, 340, 280);
                 material.FormClosed += delegate { material=null; };

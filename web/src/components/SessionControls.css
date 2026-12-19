@@ -14,7 +14,8 @@
   padding: var(--s3) var(--s8);
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--marker);
+  background: linear-gradient(135deg, #f3d782 0%, var(--marker) 55%, #d89f3c 100%);
+  box-shadow: 0 4px 16px rgb(233 196 106 / 0.22);
   color: var(--ink);
   font: var(--heading);
   transition: transform 100ms var(--ease), filter 150ms var(--ease);

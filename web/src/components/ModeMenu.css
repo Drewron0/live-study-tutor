@@ -1,4 +1,4 @@
-.mode { position: relative; margin-right: var(--s1); }
+.mode { position: relative; margin-right: auto; }
 
 .mode__pill {
   font: var(--caption);
@@ -15,7 +15,7 @@
 .mode__list {
   position: absolute;
   top: calc(100% + var(--s2));
-  right: 0;
+  left: 0;
   z-index: 20;
   width: 240px;
   margin: 0;

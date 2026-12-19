@@ -12,7 +12,7 @@
   --alert: #e07a6b;
 
   /* type */
-  --font: "Instrument Sans Variable", system-ui, sans-serif;
+  --font: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --title: 600 1.25rem/1.25 var(--font);
   --heading: 600 0.9375rem/1.4 var(--font);
   --body: 400 0.9375rem/1.6 var(--font);
