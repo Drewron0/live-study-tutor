@@ -27,12 +27,12 @@ export function DesktopSetup({ children }: { children: ReactNode }) {
   }
   if (state === "ready") return children;
   return <main className="desktop-setup"><AudioLines size={42} aria-hidden />
-    <h1>{state === "loading" ? "Membuka Live Tutor…" : "Hubungkan Gemini"}</h1>
+    <h1>{state === "loading" ? "Membuka Live Tutor..." : "Setup API Gemini"}</h1>
     {state === "setup" && <form onSubmit={save}>
-      <p>Gunakan API key milikmu untuk suara dan materi. Kunci tersimpan di akun Windows ini.</p>
+      <p>Belum ada API key Gemini. Masukkan API key milikmu untuk suara dan materi. Kunci tersimpan di akun Windows ini.</p>
       <label>Gemini API key<input type="password" autoComplete="off" value={key} required onChange={e => setKey(e.target.value)} /></label>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy || !key.trim()}>{busy ? "Memeriksa…" : "Periksa dan simpan"}</button>
+      <button disabled={busy || !key.trim()}>{busy ? "Memeriksa..." : "Periksa dan simpan"}</button>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer"><KeyRound size={14}/> Buat API key di AI Studio</a>
     </form>}</main>;
 }

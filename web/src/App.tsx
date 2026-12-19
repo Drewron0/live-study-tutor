@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMaterialWindow } from "./hooks/useMaterialWindow";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, AudioLines, KeyRound } from "lucide-react";
 import { useSettings } from "./hooks/useSettings";
 import { useTutorSession } from "./hooks/useTutorSession";
 import { useShortcuts } from "./hooks/useShortcuts";
@@ -61,6 +61,13 @@ export function App() {
   });
   usePushToTalk(active && settings.pushToTalk, (held) => session.setTalking(held));
 
+  const [missingKey, setMissingKey] = useState(false);
+  useEffect(() => {
+    if (location.search === "?desktop") return;
+    fetch("/api/health").then((r) => r.json()).then((h) => {
+      if (h && h.hasKey === false) setMissingKey(true);
+    }).catch(() => {});
+  }, []);
   const recap = useRecap(state.transcript, state.confusions);
   const recapOpen = recap.state.status !== "closed";
   // One side panel at a time: the recap replaces the visuals until closed.
@@ -71,6 +78,19 @@ export function App() {
     recap.close();
     void session.start();
   };
+
+  if (missingKey) {
+    return (
+      <main className="desktop-setup">
+        <AudioLines size={42} aria-hidden />
+        <h1>Setup API Gemini</h1>
+        <p>Belum ada API key Gemini. Isi GEMINI_API_KEY di file .env lalu restart server untuk mulai.</p>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+          <KeyRound size={14} /> Buat API key di AI Studio
+        </a>
+      </main>
+    );
+  }
 
   return (
     <div className={`layout${recapOpen ? " has-visual" : ""}`}>
