@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { MODES, type Mode } from "../live/tools";
 import "./ModeMenu.css";
 
@@ -49,6 +49,7 @@ export function ModeMenu({ mode, onChange }: Props) {
         onClick={() => setOpen((v) => !v)}
       >
         {LABEL[mode].name}
+        <ChevronRight size={15} className="mode__chevron" aria-hidden />
       </button>
       {open && (
         <ul className="mode__list" role="listbox" aria-label="Mode">

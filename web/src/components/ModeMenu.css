@@ -1,16 +1,32 @@
 .mode { position: relative; margin-right: auto; }
 
 .mode__pill {
-  font: var(--caption);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font: var(--heading);
   color: var(--paper);
-  padding: 4px var(--s3);
+  padding: 6px var(--s2);
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  transition: border-color 150ms var(--ease);
+  border: none;
+  border-radius: 8px;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 .mode__pill:hover,
-.mode__pill[aria-expanded="true"] { border-color: var(--graphite); }
+.mode__pill[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--slate) 80%, transparent);
+}
+.mode__chevron {
+  color: var(--graphite);
+  transition: transform 150ms var(--ease), color 150ms var(--ease);
+}
+.mode__pill:hover .mode__chevron,
+.mode__pill[aria-expanded="true"] .mode__chevron {
+  color: var(--paper);
+}
+.mode__pill[aria-expanded="true"] .mode__chevron {
+  transform: rotate(90deg);
+}
 
 .mode__list {
   position: absolute;

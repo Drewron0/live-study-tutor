@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Trash2, X } from "lucide-react";
+import { KeyRound, Trash2, X } from "lucide-react";
 import type { Settings } from "../live/session";
 import { IconButton } from "./IconButton";
 import "./SettingsSheet.css";
@@ -119,8 +119,14 @@ export function SettingsSheet({ open, settings, sessionActive, canClear, onChang
 
       {sessionActive && <p className="sheet__caption">Suara dan jeda berlaku di sesi berikutnya.</p>}
 
+      {location.search === "?desktop" && !sessionActive && (
+        <button type="button" className="sheet__key-btn" onClick={() => window.dispatchEvent(new Event("edit-key"))}>
+          <KeyRound size={14} aria-hidden />
+          Ganti API key
+        </button>
+      )}
+
       <div className="sheet__foot">
-        {location.search === "?desktop" && !sessionActive && <button onClick={() => window.dispatchEvent(new Event("edit-key"))}>Ganti API key</button>}
         <span className="sheet__caption">
           <kbd>Esc</kbd> hentikan, <kbd>M</kbd> mic, <kbd>A</kbd> tandai area{settings.pushToTalk && <>, <kbd>Space</kbd> bicara</>}
         </span>

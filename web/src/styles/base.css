@@ -2,13 +2,13 @@
 @import "./tokens.css";
 
 * { box-sizing: border-box; }
-html { color-scheme: dark; min-height: 100%; background-color: #111822; }
+html { color-scheme: dark; height: 100%; background-color: #111822; }
 body {
   position: relative;
   margin: 0;
   min-width: 320px;
-  min-height: 100dvh;
-  background-color: #111822;
+  min-height: 100%;
+  background: transparent;
   color: var(--paper);
   font: var(--body);
   -webkit-font-smoothing: antialiased;
@@ -20,7 +20,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(ellipse at 8% 2%, #223d49 0%, transparent 57%),
-    radial-gradient(ellipse at 100% 87%, #34294a 0%, transparent 54%), #111822;
+    radial-gradient(ellipse at 100% 87%, #34294a 0%, transparent 54%);
 }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
